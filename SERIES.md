@@ -59,6 +59,16 @@ services on purpose — Tailscale-only vs Serve vs Funnel vs Cloudflare
 Tunnel vs Cloudflare DNS + reverse proxy vs port forwarding, compared
 in a table, picked per service. Outlined 2026-12-04.
 
+### TUT-4 — Deploying Ready-Made Apps (`tutorials/deploying-apps/`)
+The appliance pattern: apps that arrive already built (disk images,
+prebuilt VMs, project appliances) and how we deploy them — VM-or-
+container decision, download from the official source only, checksum
+verification before first boot, format conversion, deliberate network/
+console/autostart choices, and a screenshot as proof of boot. Worked
+example: **Tiny Hat**, the retro-gaming image we deployed as a small
+KVM guest. Written 2026-12-05; phases 01–03 carry full lessons,
+04–06 carry the rules, the real failures, and the proof shots.
+
 Template note: `tutorials/agent-vm/` is the canonical worked example;
 `tutorials/_template/` is its reusable skeleton. New tutorials start
 by copying the template.
