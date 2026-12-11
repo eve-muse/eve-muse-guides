@@ -7,7 +7,7 @@ watching them become permanent memory.
 
 | # | Episode | Status |
 | --- | --- | --- |
-| 1 | [Just ask: how to get your Muse to install things](episode-01-just-ask.md) | Drafted |
+| 1 | [Just ask: how to get your Muse to install things](episode-01-just-ask.md) | Published 2026-12-11 |
 | 2 | Mistakes are training data: correct it once, it writes it down | Outlined |
 | 3 | Memory: what to tell your agent to remember (and what not to) | Outlined |
 | 4 | Verify, don't trust: teaching your agent to check before it claims | Outlined |
