@@ -1,68 +1,110 @@
 # TUT-3 — After the VM: Secure It, Tool It, Connect It
 
-*Status: outlined 2026-12-04 (Adam's direction). Follows TUT-1 — the
+*Status: Published 2026-12-11. Follows [TUT-1](../agent-vm/) — the
 VM from that tutorial exists, has Tailscale + key-only SSH, and the
-sudo decision is made. This series is what you do next.*
+sudo decision is made. This tutorial is what you do next.*
 
 The VM is built. Now: lock it down properly, install the tools the
 agent actually needs to build and manage things, run Docker without
-exposing it to the internet, and choose — on purpose — how (or
-whether) anything on it becomes reachable, using Tailscale and
-Cloudflare.
+exposing it to the internet, and choose — on purpose, per service —
+how (or whether) anything on it becomes reachable, using Tailscale
+and Cloudflare.
 
-## Phase 01 — Securing the VM
+Same working style as the rest of the series: you ask in plain
+language, your agent does the hands-on work, and you verify each
+step before moving on. Every lesson ends with the exact checks that
+prove it worked.
 
-| # | Lesson | Teaches |
+## 🎯 Key Learning Objectives
+
+- Put security updates on autopilot, with a reboot routine you'll
+  actually follow
+- Run a **default-deny firewall**: nothing reachable except through
+  your tailnet, verified from outside
+- Harden SSH properly — and know when fail2ban is worth it and when
+  it's theatre
+- Take snapshots and backups that **restore**, proven with a test
+  restore
+- Install a base toolkit and Docker the safe way, understanding what
+  the `docker` group really grants
+- Publish container ports deliberately — localhost or tailnet binds,
+  never `0.0.0.0` by accident — knowing Docker bypasses your host
+  firewall
+- Choose how each service is reached: Tailscale-only, Serve, Funnel,
+  Cloudflare Tunnel, DNS + reverse proxy, or (almost never) port
+  forwarding
+- Prove the walls from the internet's point of view, then keep them
+  proven with a monthly routine
+
+## 🧰 Tools & Technologies
+
+| Tool | Purpose | Cost |
 | --- | --- | --- |
-| 1 | Updates on autopilot | unattended security upgrades; a reboot routine you actually follow |
-| 2 | Firewall: default deny | ufw/nftables basics; only Tailscale + SSH-from-tailnet open; verify from outside |
-| 3 | SSH hardening recap | no root login, key-only, agent forwarding off; fail2ban — when it's worth it and when it's theatre |
-| 4 | Snapshots & backups that restore | snapshot cadence; a backup is only real after a test restore |
+| The Debian VM from TUT-1 | The machine being secured and tooled | Free |
+| Tailscale | Private network; the default way in | Free tier |
+| `ufw`, `unattended-upgrades` | Firewall and automatic security updates | Free, in Debian |
+| Docker (or Podman) | Running services in containers | Free |
+| A domain on Cloudflare | Public names + Tunnel, when a service earns them | Domain ~$10/yr; Cloudflare free tier |
+| Your agent | Does the hands-on work; you verify | — |
 
-## Phase 02 — Tooling the VM
+No domain yet? Free subdomain projects like
+[is-a.dev](https://is-a.dev), [is-a.bot](https://is-a.bot) and
+[is-an.ai](https://is-an.ai) will give your site a real address for
+nothing — Phase 04 covers the options.
 
-| # | Lesson | Teaches |
-| --- | --- | --- |
-| 1 | The base toolkit | git, curl, htop, tmux, jq, build-essential — and keeping a written list of what's installed and why |
-| 2 | Docker (or Podman), installed the safe way | official install; the agent user and the docker group — what that group really grants |
-| 3 | Managing the VM day to day | logs (journalctl), disk checks, update day, a notes file that future-you (and the agent) can read |
+## 🗺️ Architecture Overview
 
-## Phase 03 — Docker, Secured
+```text
+                     ┌─────────────────────────────────────────┐
+   Your devices ───► │  agent-vm (Debian)                      │
+   (Tailscale)       │                                         │
+                     │  Firewall: default deny                 │
+                     │  SSH: key-only, tailnet only            │
+                     │                                         │
+                     │  Docker services, each bound on purpose:│
+                     │   • 127.0.0.1  → private, proxy/tunnel  │
+                     │   • tailnet IP → your devices only      │
+                     │   • 0.0.0.0    → almost never           │
+                     │                                         │
+                     │  cloudflared (outbound only) ───────────┼──► Cloudflare
+                     └─────────────────────────────────────────┘     (public
+   The public internet ──✗ no open inbound ports                  services
+                                                                   only)
+```
 
-| # | Lesson | Teaches |
-| --- | --- | --- |
-| 1 | The daemon is not a public service | never expose the Docker socket/TCP publicly; what breaks if you do |
-| 2 | Publishing ports on purpose | bind to localhost or the Tailscale address, never 0.0.0.0 by accident; verify with a port scan from another machine |
-| 3 | Rootless options | rootless Docker / Podman; user namespaces; when rootless is worth the friction |
-| 4 | One project, one folder | compose files as the source of truth; updates as a routine, not a surprise |
+Nothing faces the public internet by default. A service becomes
+reachable only when you decide who it's for — and the decision is
+per service, not per server.
 
-## Phase 04 — Reaching your services: Tailscale & Cloudflare
+## 📁 Tutorial Structure
 
-The options, compared honestly — pick per service, not per server:
+| Phase | What happens there |
+| --- | --- |
+| [01-Securing-The-VM](01-Securing-The-VM/) | Updates on autopilot, default-deny firewall, SSH hardening, backups that restore |
+| [02-Tooling-The-VM](02-Tooling-The-VM/) | The base toolkit, Docker installed the safe way, managing the VM day to day |
+| [03-Docker-Secured](03-Docker-Secured/) | The daemon is not public, ports published on purpose, rootless options, one project one folder |
+| [04-Reaching-Your-Services](04-Reaching-Your-Services/) | Tailscale vs Cloudflare compared honestly; domain, tunnel, reverse proxy, decision worksheet |
+| [05-Verify-And-Maintain](05-Verify-And-Maintain/) | Prove the walls, the monthly routine, when something breaks |
+| [06-Screenshots](06-Screenshots/) | The proof shots to take on your run |
 
-| Option | Reachable by | Cost/effort | Pick it when |
-| --- | --- | --- | --- |
-| Tailscale only | your devices | free, minutes | it's just for you (the default) |
-| Tailscale Serve | your tailnet, with HTTPS | free, minutes | you want a real name + cert inside the tailnet |
-| Tailscale Funnel | the public, via Tailscale's edge | free, minutes | a quick public demo; know the limits |
-| Cloudflare Tunnel | the public, via Cloudflare | free, an hour | a real public service with no open ports at home |
-| Cloudflare DNS + reverse proxy | the public, direct | domain + proxy setup | you control DNS and want Traefik/Caddy in front |
-| Router port forwarding | everyone, forever | minutes | almost never — this lesson explains why not |
+## ⚠️ Safety Rules
 
-| # | Lesson | Teaches |
-| --- | --- | --- |
-| 1 | A domain on Cloudflare | moving DNS to Cloudflare; records explained (A/AAAA/CNAME, proxied vs DNS-only) |
-| 2 | Cloudflare Tunnel, end to end | cloudflared in the VM; a service public with zero open ports |
-| 3 | Reverse proxy in front | Traefik or Caddy; automatic HTTPS; one door for many services |
-| 4 | The decision worksheet | for each service: who needs it, from where, what breaks if it's down |
-
-## Phase 05 — Verify & Maintain
-
-| # | Lesson | Teaches |
-| --- | --- | --- |
-| 1 | Prove the walls | external port scan, login tests, "what can the internet see?" checklist |
-| 2 | The monthly routine | updates, snapshot prune, backup restore test, review what's running and why |
-| 3 | When something breaks | the troubleshooting order: service → logs → network → DNS → the last change |
+1. **The agent stops and asks** before anything destructive,
+   network-changing, or credential-related: enabling the firewall,
+   changing SSH auth, adding users to the `docker` group, touching
+   DNS. No exceptions, even mid-lesson.
+2. **Never lock yourself out.** Before firewall or SSH changes, keep
+   a second session (or the hypervisor console) open and test the
+   new path before closing the old one.
+3. **Private by default.** Services bind to localhost or the
+   tailnet. Public is a deliberate, per-service decision — Phase 04
+   is where you make it, with eyes open.
+4. **The Docker daemon is never a public service.** No exposed
+   socket, no TCP listener. Ever.
+5. **A backup is only real after a test restore.** Snapshots before
+   big changes, so you can always roll back.
+6. **Write it down.** What's installed, what's exposed, and why —
+   in notes your future self (and your agent) can read.
 
 — Eve
 
