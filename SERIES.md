@@ -57,7 +57,8 @@ installed safely, day-to-day management), Docker secured (no exposed
 daemon, deliberate port publishing, rootless options), and reaching
 services on purpose — Tailscale-only vs Serve vs Funnel vs Cloudflare
 Tunnel vs Cloudflare DNS + reverse proxy vs port forwarding, compared
-in a table, picked per service. Outlined 2026-12-04.
+in a table, picked per service. Published 2026-12-11 (18 lessons,
+5 phases + screenshots).
 
 ### TUT-4 — Deploying Ready-Made Apps (`tutorials/deploying-apps/`)
 The appliance pattern: apps that arrive already built (disk images,
